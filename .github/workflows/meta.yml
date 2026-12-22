@@ -1,0 +1,29 @@
+name: Decks méta
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: meta
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests
+      - run: python3 collecte.py
+        env:
+          LORCANAHUNTER_CLIENT_ID: ${{ secrets.LORCANAHUNTER_CLIENT_ID }}
+          LORCANAHUNTER_CLIENT_SECRET: ${{ secrets.LORCANAHUNTER_CLIENT_SECRET }}
+          TOPDECK_API_KEY: ${{ secrets.TOPDECK_API_KEY }}
+      # Publie aussi quand une seule des deux sources a répondu.
+      - if: ${{ !cancelled() }}
+        run: |
+          git add data
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Decks méta du $(date -u +%F)"
+          git push
